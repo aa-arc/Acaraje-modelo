@@ -35,10 +35,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--fundo) url("assets/rabiscos-cardapio.webp") center top / clamp(360px, 85vw, 520px) auto repeat;
-}
+body { margin: 0; background: var(--fundo); }
 body:has(dialog[open]) { overflow: hidden; }
 [hidden] { display: none !important; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; }
@@ -245,7 +242,7 @@ img { display: block; max-width: 100%; }
 .cartao__corpo { display: flex; flex: 1; min-width: 0; flex-direction: column; padding: 3px 2px 0 0; }
 .cartao h4 { margin: 0; font-size: .99rem; line-height: 1.32; }
 .cartao__descricao { margin: 3px 0 6px; color: var(--suave); font-size: .83rem; line-height: 1.42; }
-.cartao__rodape { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin-top: auto; }
+.cartao__rodape { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px; margin-top: auto; }
 .preco { color: var(--terra); font-weight: 800; white-space: nowrap; }
 .mais, .qtd button {
   display: inline-grid;
@@ -263,6 +260,7 @@ img { display: block; max-width: 100%; }
 .mais, .qtd .mais { background: var(--terracota); border-color: #f5dfce; color: var(--terra-escura); }
 .mais:hover, .qtd button:hover { background: #f6dec8; }
 .cartao [data-controle] button { transition: background .18s ease, transform .18s ease; }
+.cartao [data-controle] { margin-inline-start: auto; }
 .qtd { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .selo {
   position: absolute;
@@ -386,6 +384,8 @@ textarea { resize: vertical; }
 .aviso { margin: 5px 0 10px; padding: 8px 10px; border-radius: 9px; background: var(--terracota); color: var(--terra-escura); font-size: .85rem; }
 .totais { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: .9rem; color: var(--suave); }
 .totais--final { margin: 3px 0 8px; color: var(--tinta); font-size: 1.05rem; }
+#resultadoTroco[data-estado="valido"] { color: var(--verde); font-weight: 700; }
+#resultadoTroco[data-estado="invalido"] { color: var(--erro); }
 .texto-demo { margin: 5px 0 0; text-align: center; font-size: .78rem; }
 .enderecos { margin: 6px 0 12px; }
 .endereco { display: flex; margin-bottom: 5px; border: 1px solid var(--borda); border-radius: 9px; overflow: hidden; }
@@ -498,6 +498,8 @@ textarea { resize: vertical; }
   .foto { width: 82px; height: 82px; }
   .cartao h4 { font-size: .91rem; }
   .cartao__descricao { font-size: .76rem; }
+  .cartao [data-controle] { gap: 4px; }
+  .cartao [data-controle] button { min-width: 35px; min-height: 35px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

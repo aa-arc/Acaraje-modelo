@@ -129,7 +129,8 @@ class Carrinho {
     const normalizadas = normalizarOpcoes(item, opcoes);
     const chave = this.chave(item, normalizadas);
     const quantidade = (this.linhas.get(chave)?.quantidade ?? 0) + variacao;
-    if (quantidade > 0) this.linhas.set(chave, { id: item.id, opcoes: normalizadas, quantidade: Math.min(quantidade, 99) });
+    if (!Number.isSafeInteger(quantidade * item.preco)) return;
+    if (quantidade > 0) this.linhas.set(chave, { id: item.id, opcoes: normalizadas, quantidade });
     else this.linhas.delete(chave);
   }
 
@@ -280,7 +281,14 @@ class AplicativoCardapio {
       ${this.montarFoto(item, true)}
       <div class="cartao__corpo">
         <h4>${escapar(item.nome)}</h4><p class="cartao__descricao">${escapar(item.descricao)}</p>
-        <div class="cartao__rodape"><b class="preco">${formatarMoeda(item.preco)}</b><div data-controle></div></div>
+        <div class="cartao__rodape">
+          <b class="preco">${formatarMoeda(item.preco)}</b>
+          <div class="qtd" data-controle>
+            <button type="button" data-diminuir aria-label="Diminuir ${escapar(item.nome)}" disabled>−</button>
+            <b data-quantidade>0</b>
+            <button type="button" class="mais" data-adicionar="${item.id}" aria-label="${personalizado(item) ? "Personalizar" : "Adicionar"} ${escapar(item.nome)}">+</button>
+          </div>
+        </div>
       </div>
     </article>`;
   }
@@ -290,15 +298,12 @@ class AplicativoCardapio {
       const item = buscarItem(cartao.dataset.id);
       const linhas = this.carrinho.doItem(item.id);
       const quantidade = linhas.reduce((soma, linha) => soma + linha.quantidade, 0);
-      const controle = selecionar("[data-controle]", cartao);
-      const focoAcao = controle.contains(document.activeElement)
-        ? document.activeElement.matches("[data-diminuir]") ? "data-diminuir" : "data-adicionar" : "";
-      controle.innerHTML = `<div class="qtd">
-        ${linhas.length === 1 ? `<button type="button" data-diminuir="${escapar(linhas[0].chave)}" aria-label="Diminuir ${escapar(item.nome)}">−</button>` : ""}
-        ${quantidade ? `<b>${quantidade}</b>` : ""}
-        <button type="button" class="mais" data-adicionar="${item.id}" aria-label="${personalizado(item) ? "Personalizar" : "Adicionar"} ${escapar(item.nome)}">+</button>
-      </div>`;
-      if (focoAcao) (selecionar(`[${focoAcao}]`, controle) ?? selecionar("[data-adicionar]", controle)).focus({ preventScroll: true });
+      const ultimaLinha = linhas[linhas.length - 1];
+      const menos = selecionar("[data-diminuir]", cartao);
+      if (!ultimaLinha && document.activeElement === menos) selecionar("[data-adicionar]", cartao).focus({ preventScroll: true });
+      menos.disabled = !ultimaLinha;
+      menos.dataset.diminuir = ultimaLinha?.chave ?? "";
+      selecionar("[data-quantidade]", cartao).textContent = quantidade;
       const selo = selecionar("[data-selo]", cartao);
       if (selo) {
         selo.hidden = !quantidade;
@@ -353,7 +358,6 @@ class AplicativoCardapio {
     const quantidade = Number(campo("qtdProduto").textContent);
     campo("valorProduto").textContent = formatarMoeda(this.produtoAberto.item.preco * quantidade);
     selecionar('[data-produto-qtd="-1"]').disabled = quantidade <= 1;
-    selecionar('[data-produto-qtd="1"]').disabled = quantidade >= 99;
   }
 
   salvarProduto() {
@@ -444,7 +448,7 @@ class AplicativoCardapio {
         <div class="qtd">
           <button type="button" data-carrinho-menos="${escapar(chave)}" aria-label="Diminuir quantidade de ${escapar(item.nome)}">−</button>
           <b>${quantidade}</b>
-          <button type="button" data-carrinho-mais="${escapar(chave)}" aria-label="Aumentar quantidade de ${escapar(item.nome)}" ${quantidade >= 99 ? "disabled" : ""}>+</button>
+          <button type="button" data-carrinho-mais="${escapar(chave)}" aria-label="Aumentar quantidade de ${escapar(item.nome)}">+</button>
         </div>
         <b class="linha__total">${formatarMoeda(total)}</b>
         <button type="button" class="linha__remover" data-remover="${escapar(chave)}" aria-label="Remover ${escapar(item.nome)}">×</button>
@@ -465,18 +469,31 @@ class AplicativoCardapio {
     const subtotal = this.carrinho.subtotal();
     const total = this.total();
     const valorDoTroco = lerCentavos(campo("campoTroco").value);
+    const resultadoTroco = campo("resultadoTroco");
     campo("subtotal").textContent = campo("totalBarra").textContent = formatarMoeda(subtotal);
     campo("taxaEntrega").textContent = !entrega ? "Sem taxa" : this.bairroEscolhido()
       ? formatarMoeda(this.taxaDeEntrega()) : "Escolha o bairro";
     campo("total").textContent = formatarMoeda(total);
     campo("rotuloTotal").textContent = entrega && !this.bairroEscolhido() ? "Total parcial" : "Total";
     campo("avisoMinimo").hidden = subtotal === 0 || subtotal >= CONFIG_LOJA.pedidoMinimo;
-    if (campo("semTroco").checked) campo("resultadoTroco").textContent = "Pagamento em valor exato.";
-    else if (!campo("campoTroco").value.trim()) campo("resultadoTroco").textContent = "";
-    else if (valorDoTroco === null) campo("resultadoTroco").textContent = "Digite um valor válido.";
-    else if (entrega && !this.bairroEscolhido()) campo("resultadoTroco").textContent = "Escolha o bairro para calcular o troco.";
-    else if (valorDoTroco < total) campo("resultadoTroco").textContent = `O valor deve ser igual ou maior que ${formatarMoeda(total)}.`;
-    else campo("resultadoTroco").textContent = `Troco de ${formatarMoeda(valorDoTroco - total)}.`;
+    resultadoTroco.dataset.estado = "neutro";
+    if (campo("semTroco").checked) {
+      resultadoTroco.textContent = "Pagamento em valor exato.";
+      resultadoTroco.dataset.estado = "valido";
+    } else if (!campo("campoTroco").value.trim()) {
+      resultadoTroco.textContent = "";
+    } else if (valorDoTroco === null) {
+      resultadoTroco.textContent = "Digite um valor válido.";
+      resultadoTroco.dataset.estado = "invalido";
+    } else if (entrega && !this.bairroEscolhido()) {
+      resultadoTroco.textContent = "Escolha o bairro para calcular o troco.";
+    } else if (valorDoTroco < total) {
+      resultadoTroco.textContent = `O valor deve ser igual ou maior que ${formatarMoeda(total)}.`;
+      resultadoTroco.dataset.estado = "invalido";
+    } else {
+      resultadoTroco.textContent = `Troco de ${formatarMoeda(valorDoTroco - total)}.`;
+      resultadoTroco.dataset.estado = "valido";
+    }
   }
 
   atualizarFormulario() {
@@ -540,8 +557,8 @@ class AplicativoCardapio {
     this.atualizarFormulario();
     this.renderizarCarrinho();
     this.salvarCliente();
-    campo("gaveta").showModal();
-    this.notificador.mostrar("Itens recuperados. Confira os dados do pedido.");
+    selecionar(".barra [data-abrir]").focus({ preventScroll: true });
+    this.notificador.mostrar("Itens recuperados. Confira o pedido na sacola.");
   }
 
   renderizarEnderecos() {
@@ -819,8 +836,10 @@ class AplicativoCardapio {
       }
       if (acao.produtoQtd) {
         const quantidade = Number(campo("qtdProduto").textContent) + Number(acao.produtoQtd);
-        campo("qtdProduto").textContent = Math.min(99, Math.max(1, quantidade));
-        this.atualizarValorProduto();
+        if (quantidade >= 1 && Number.isSafeInteger(quantidade * this.produtoAberto.item.preco)) {
+          campo("qtdProduto").textContent = quantidade;
+          this.atualizarValorProduto();
+        }
       }
       if (acao.tipo) {
         this.tipoDoPedido = acao.tipo;
