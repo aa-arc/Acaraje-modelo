@@ -43,9 +43,8 @@
 
     <div class="loja-dados" aria-label="Dados de atendimento">
       <div><span id="statusLoja" class="status" role="status"></span><small id="horarioHoje"></small></div>
-      <div><b>Entrega · <span data-config="entrega"></span></b><small>Taxa por bairro</small></div>
+      <div class="dados-entrega"><b><img class="icone-entrega" src="assets/motocicleta.png" width="19" height="16" alt=""> Entrega · <span data-config="entrega"></span></b><small>Taxa por bairro</small></div>
       <div><b>Retirada · <span data-config="retirada"></span></b><small>Pedido mínimo de <span data-minimo></span></small></div>
-      <a href="#avaliacao"><b><span class="estrela" aria-hidden="true">★</span> <span id="notaLoja">Avaliação</span></b><small id="contagemNotas">Avalie o atendimento</small></a>
     </div>
 
     <aside class="repetir" id="bannerRepetir" hidden>
@@ -63,11 +62,6 @@
       <nav class="categorias" id="categorias" aria-label="Categorias do cardápio"></nav>
       <div id="cardapio"></div>
       <p id="semResultados" class="vazio" role="status" hidden>Nenhum produto encontrado. Experimente outro termo ou categoria.</p>
-    </section>
-
-    <section class="avaliacao" id="avaliacao" aria-labelledby="tituloAvaliacao">
-      <div><h2 id="tituloAvaliacao">Como foi o atendimento?</h2><p id="avaliacaoStatus" class="suave" role="status">Sua avaliação fica salva neste navegador.</p></div>
-      <div id="estrelas" class="estrelas" role="group" aria-label="Avaliar de 1 a 5 estrelas"></div>
     </section>
   </main>
 

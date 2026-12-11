@@ -41,6 +41,7 @@ const CARDAPIO = [
   { id: "acaraje-sem-camarao", categoria: "acarajes", foto: "acaraje sem camarão.jpg", preco: 1800, nome: "Acarajé sem camarão", pimenta: true, descricao: "Bolinho no dendê com vatapá, caruru e salada, sem camarão na montagem." },
   { id: "mini-acaraje-8", categoria: "acarajes", foto: "bolinhos.jpg", preco: 2800, nome: "Mini acarajés · 8 unidades", camarao: true, pimenta: true, descricao: "Oito bolinhos para compartilhar, com vatapá, caruru, salada e camarão à parte." },
   { id: "mini-acaraje-15", categoria: "acarajes", foto: "bolinhos (2).jpg", preco: 4600, nome: "Mini acarajés · 15 unidades", camarao: true, pimenta: true, descricao: "Porção família com vatapá, caruru, salada e camarão à parte." },
+  { id: "camarao-media", categoria: "acarajes", foto: "porção de camarão.jpg", preco: 1700, nome: "Porção de camarão ao alho e óleo", descricao: "Camarões salteados no alho e óleo." },
   { id: "pepsi-lata", categoria: "bebidas", foto: "pepsi.webp", embalagem: true, preco: 650, nome: "Pepsi · 350 ml", descricao: "Refrigerante de cola em lata, servido gelado." },
   { id: "coca-lata", categoria: "bebidas", foto: "coca-cola-lata350ml.webp", embalagem: true, preco: 650, nome: "Coca-Cola · 350 ml", descricao: "Refrigerante de cola em lata." },
   { id: "coca-zero-lata", categoria: "bebidas", foto: "coca-cola-lata-zero-350ml.webp", embalagem: true, preco: 650, nome: "Coca-Cola Zero · 350 ml", descricao: "Refrigerante de cola sem açúcar em lata." },

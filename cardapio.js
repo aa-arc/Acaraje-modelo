@@ -14,8 +14,7 @@ const CHAVES = {
   carrinho: "acarajeModelo:carrinho",
   cliente: "acarajeModelo:cliente",
   ultimoPedido: "acarajeModelo:ultimoPedido",
-  enderecos: "acarajeModelo:enderecos",
-  avaliacao: "acarajeModelo:avaliacao"
+  enderecos: "acarajeModelo:enderecos"
 };
 const CAMPOS_ENDERECO = ["campoBairro", "campoRua", "campoNumero", "campoReferencia"];
 const CAMPOS_CLIENTE = ["campoNome", "campoCelular", "campoApelido", ...CAMPOS_ENDERECO,
@@ -23,7 +22,7 @@ const CAMPOS_CLIENTE = ["campoNome", "campoCelular", "campoApelido", ...CAMPOS_E
 const SEM_CAMARAO = "Sem camarão";
 const OPCOES_PIMENTA = ["Sem pimenta", "Com pimenta", "Pimenta à parte"];
 const buscarItem = (id) => CARDAPIO.find((item) => item.id === id);
-const personalizado = (item) => item.categoria === "acarajes";
+const personalizado = (item) => item.pimenta === true;
 const normalizar = (texto) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 const escapar = (texto) => String(texto ?? "").replace(/[&<>"']/g, (caractere) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[caractere]);
@@ -188,8 +187,6 @@ class AplicativoCardapio {
       const item = buscarItem(id);
       return `<button type="button" class="extra" data-extra="${id}">+ ${escapar(item.nome)} · ${formatarMoeda(item.preco)}</button>`;
     }).join("");
-    campo("estrelas").innerHTML = [1, 2, 3, 4, 5].map((nota) =>
-      `<button type="button" data-nota="${nota}" aria-label="${nota} ${nota === 1 ? "estrela" : "estrelas"}" aria-pressed="false">☆</button>`).join("");
     this.restaurarCliente();
     this.renderizarEnderecos();
     this.registrarEventos();
@@ -197,7 +194,6 @@ class AplicativoCardapio {
     this.atualizarFormulario();
     this.renderizarCarrinho();
     this.atualizarStatus();
-    this.atualizarAvaliacao();
     setInterval(() => this.atualizarStatus(), 30000);
   }
 
@@ -650,20 +646,6 @@ class AplicativoCardapio {
     input.value = `(${digitos.slice(0, 2)}) ${digitos.slice(2, divisao)}${digitos.length > divisao ? "-" + digitos.slice(divisao) : ""}`;
   }
 
-  atualizarAvaliacao() {
-    const nota = Armazenamento.ler(CHAVES.avaliacao, 0);
-    campo("notaLoja").textContent = nota ? `${nota.toFixed(1).replace(".", ",")} de 5` : "Avaliação";
-    campo("contagemNotas").textContent = nota ? "Sua avaliação neste navegador" : "Avalie o atendimento";
-    campo("avaliacaoStatus").textContent = nota
-      ? `Obrigado pelo retorno! Você avaliou com ${nota} ${nota === 1 ? "estrela" : "estrelas"}.`
-      : "Sua avaliação fica salva neste navegador.";
-    selecionarTodos("[data-nota]").forEach((botao) => {
-      const valor = Number(botao.dataset.nota);
-      botao.textContent = valor <= nota ? "★" : "☆";
-      botao.setAttribute("aria-pressed", valor === nota);
-    });
-  }
-
   limparErro(elemento) {
     elemento.classList.remove("invalido");
     elemento.removeAttribute("aria-invalid");
@@ -848,10 +830,6 @@ class AplicativoCardapio {
       }
       if (acao.endereco !== undefined) this.usarEndereco(Number(acao.endereco));
       if (acao.excluirEndereco !== undefined) this.excluirEndereco(Number(acao.excluirEndereco));
-      if (acao.nota) {
-        Armazenamento.gravar(CHAVES.avaliacao, Number(acao.nota));
-        this.atualizarAvaliacao();
-      }
     });
     campo("busca").addEventListener("input", () => this.filtrarProdutos());
     const formulario = campo("formularioPedido");
@@ -896,7 +874,6 @@ class AplicativoCardapio {
         this.renderizarCarrinho();
       }
       if (evento.key === CHAVES.enderecos) this.renderizarEnderecos();
-      if (evento.key === CHAVES.avaliacao) this.atualizarAvaliacao();
     });
   }
 }
