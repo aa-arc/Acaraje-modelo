@@ -2,7 +2,7 @@ const CONFIG_LOJA = {
   nome: "Acarajé Modelo",
   descricao: "Acarajés e bebidas geladas para entrega e retirada.",
   logo: "logo (2).png",
-  capa: "acaraje no prato.jpg",
+  capa: "acaraje completo no prato.jpg",
   whatsapp: "5574988017089",
   enderecoRetirada: "Rua do Tabuleiro, 42 · Vila do Dendê, BA",
   regiao: "Vila do Dendê, BA",
@@ -36,8 +36,8 @@ const CATEGORIAS = {
 const INGREDIENTES_ACARAJE = ["vatapá", "caruru", "salada"];
 
 const CARDAPIO = [
-  { id: "acaraje-prato", categoria: "acarajes", foto: "acaraje no prato.jpg", preco: 2200, nome: "Acarajé completo no prato", camarao: true, pimenta: true, descricao: "Bolinho no dendê com vatapá, caruru, salada fresca e camarão." },
-  { id: "acaraje-saquinho", categoria: "acarajes", foto: "saquinho.webp", fotoDetalhe: "acaraje no saquinho.jpg", preco: 1600, nome: "Acarajé no saquinho", camarao: true, pimenta: true, descricao: "O tradicional, aberto na hora e recheado com vatapá, caruru, salada e camarão." },
+  { id: "acaraje-prato", categoria: "acarajes", foto: "acaraje completo no prato.jpg", preco: 2200, nome: "Acarajé completo no prato", camarao: true, pimenta: true, descricao: "Bolinho no dendê com vatapá, caruru, salada fresca e camarão." },
+  { id: "acaraje-saquinho", categoria: "acarajes", foto: "saquinho.jpg", preco: 1600, nome: "Acarajé no saquinho", camarao: true, pimenta: true, descricao: "O tradicional, aberto na hora e recheado com vatapá, caruru, salada e camarão." },
   { id: "acaraje-sem-camarao", categoria: "acarajes", foto: "acaraje sem camarão.jpg", preco: 1800, nome: "Acarajé sem camarão", pimenta: true, descricao: "Bolinho no dendê com vatapá, caruru e salada, sem camarão na montagem." },
   { id: "mini-acaraje-8", categoria: "acarajes", foto: "bolinhos.jpg", preco: 2800, nome: "Mini acarajés · 8 unidades", camarao: true, pimenta: true, descricao: "Oito bolinhos para compartilhar, com vatapá, caruru, salada e camarão à parte." },
   { id: "mini-acaraje-15", categoria: "acarajes", foto: "bolinhos (2).jpg", preco: 4600, nome: "Mini acarajés · 15 unidades", camarao: true, pimenta: true, descricao: "Porção família com vatapá, caruru, salada e camarão à parte." },
