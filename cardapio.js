@@ -21,10 +21,9 @@ const CAMPOS_ENDERECO = ["campoBairro", "campoRua", "campoNumero", "campoReferen
 const CAMPOS_CLIENTE = ["campoNome", "campoCelular", "campoApelido", ...CAMPOS_ENDERECO,
   "pagamento", "bandeira", "modalidade", "campoTroco", "campoObservacao"];
 const SEM_CAMARAO = "Sem camarão";
-const SABORES_COMBO = ["Pepsi", ...SABORES.refrigerante];
-const adicionaisDoItem = (item) => item.extras === true ? ADICIONAIS : item.extras || [];
+const OPCOES_PIMENTA = ["Sem pimenta", "Com pimenta", "Pimenta à parte"];
 const buscarItem = (id) => CARDAPIO.find((item) => item.id === id);
-const personalizado = (item) => Boolean(item.sabores || item.camarao || item.pimenta || item.bebidas || item.extras);
+const personalizado = (item) => item.categoria === "acarajes";
 const normalizar = (texto) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 const escapar = (texto) => String(texto ?? "").replace(/[&<>"']/g, (caractere) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[caractere]);
@@ -89,32 +88,23 @@ class Notificador {
 }
 
 function normalizarOpcoes(item, opcoes) {
+  if (!personalizado(item)) return {};
   opcoes ??= {};
+  const semIngredientes = Array.isArray(opcoes.semIngredientes) ? opcoes.semIngredientes : [];
   return {
-    sabor: item.sabores?.includes(opcoes.sabor) ? opcoes.sabor : "",
     semCamarao: Boolean(item.camarao && opcoes.semCamarao),
-    pimenta: item.pimenta && ["Sem pimenta", "Com pimenta", "Pimenta à parte"].includes(opcoes.pimenta) ? opcoes.pimenta : "",
-    bebidas: (item.bebidas ?? []).map((_, i) => SABORES_COMBO.includes(opcoes.bebidas?.[i]) ? opcoes.bebidas[i] : ""),
-    extras: adicionaisDoItem(item).filter((id) => opcoes.extras?.includes(id) && !(id === "camarao-pequena" && opcoes.semCamarao)),
+    semIngredientes: INGREDIENTES_ACARAJE.filter((ingrediente) => semIngredientes.includes(ingrediente)),
+    pimenta: item.pimenta && OPCOES_PIMENTA.includes(opcoes.pimenta) ? opcoes.pimenta : "",
     observacao: typeof opcoes.observacao === "string" ? opcoes.observacao.trim().slice(0, 120) : ""
   };
 }
 
-function opcoesCompletas(item, opcoes) {
-  return (!item.sabores || opcoes.sabor) && opcoes.bebidas.every(Boolean);
-}
-
-function precoUnitario(item, opcoes) {
-  return item.preco + opcoes.extras.reduce((soma, id) => soma + buscarItem(id).preco, 0);
-}
-
 function detalhesDaLinha(item, opcoes) {
+  if (!personalizado(item)) return [];
   return [
-    opcoes.sabor,
     opcoes.semCamarao && SEM_CAMARAO,
+    ...opcoes.semIngredientes.map((ingrediente) => `Sem ${ingrediente}`),
     opcoes.pimenta,
-    ...opcoes.bebidas.map((sabor, i) => `${item.bebidas[i]}: ${sabor}`),
-    ...opcoes.extras.map((id) => `Adicional: ${buscarItem(id).nome}`),
     opcoes.observacao && `Obs. do item: ${opcoes.observacao}`
   ].filter(Boolean);
 }
@@ -138,7 +128,6 @@ class Carrinho {
 
   alterar(item, opcoes, variacao) {
     const normalizadas = normalizarOpcoes(item, opcoes);
-    if (!opcoesCompletas(item, normalizadas)) return;
     const chave = this.chave(item, normalizadas);
     const quantidade = (this.linhas.get(chave)?.quantidade ?? 0) + variacao;
     if (quantidade > 0) this.linhas.set(chave, { id: item.id, opcoes: normalizadas, quantidade: Math.min(quantidade, 99) });
@@ -148,7 +137,7 @@ class Carrinho {
   itens() {
     return Array.from(this.linhas, ([chave, linha]) => {
       const item = buscarItem(linha.id);
-      return { ...linha, chave, item, total: precoUnitario(item, linha.opcoes) * linha.quantidade };
+      return { ...linha, chave, item, total: item.preco * linha.quantidade };
     });
   }
 
@@ -273,9 +262,7 @@ class AplicativoCardapio {
       botao.setAttribute("aria-pressed", botao.dataset.categoria === this.categoria));
     selecionarTodos(".cartao").forEach((cartao) => {
       const item = buscarItem(cartao.dataset.id);
-      const grupoBebida = ["refrigerantes", "sucos", "cervejas", "energeticos"].includes(item.categoria);
-      const texto = normalizar([item.nome, item.descricao, CATEGORIAS[item.categoria], ...(item.sabores ?? []),
-        grupoBebida ? "bebida bebidas geladas" : "", item.extras ? "adicionais extras" : ""].join(" "));
+      const texto = normalizar([item.nome, item.descricao, CATEGORIAS[item.categoria]].join(" "));
       cartao.hidden = (this.categoria !== "todos" && item.categoria !== this.categoria) ||
         !termos.every((termo) => texto.includes(termo));
     });
@@ -332,27 +319,22 @@ class AplicativoCardapio {
     campo("corpoProduto").innerHTML = `
       <div class="produto__resumo">${this.montarFoto(item)}<div><h3>${escapar(item.nome)}</h3><p class="suave">${escapar(item.descricao)}</p></div></div>
       <form id="formProduto">
-        ${item.sabores ? `<label>${item.grupo ?? "Sabor"}<select name="sabor" aria-label="${item.grupo ?? "Sabor"}" required>${listaOpcoes(item.sabores, "Selecione uma opção")}</select></label>` : ""}
-        ${item.camarao ? '<label class="check"><input type="checkbox" name="semCamarao"> Sem camarão na montagem</label>' : ""}
-        ${item.pimenta ? '<label>Pimenta<select name="pimenta" aria-label="Pimenta"><option value="">À moda da casa</option><option>Sem pimenta</option><option>Com pimenta</option><option>Pimenta à parte</option></select></label>' : ""}
-        ${(item.bebidas ?? []).map((rotulo) => `<label>${escapar(rotulo)}<select name="bebida" aria-label="${escapar(rotulo)}" required>${listaOpcoes(SABORES_COMBO, "Selecione o sabor")}</select></label>`).join("")}
-        ${item.extras ? `<fieldset class="produto__opcoes"><legend>Adicionais por unidade</legend>${adicionaisDoItem(item).map((id) => {
-          const extra = buscarItem(id);
-          return `<label class="check"><input type="checkbox" name="extras" value="${id}"><span>${escapar(extra.nome)}</span><b>${formatarMoeda(extra.preco)}</b></label>`;
-        }).join("")}</fieldset>` : ""}
+        ${item.pimenta ? `<label>Pimenta<select name="pimenta" aria-label="Pimenta">${listaOpcoes(OPCOES_PIMENTA, "À moda da casa")}</select></label>` : ""}
+        <fieldset class="produto__opcoes"><legend>Retirar ingredientes</legend>
+          ${INGREDIENTES_ACARAJE.map((ingrediente) =>
+            `<label class="check"><input type="checkbox" name="semIngrediente" value="${escapar(ingrediente)}"><span>Sem ${escapar(ingrediente)}</span></label>`).join("")}
+          ${item.camarao ? '<label class="check"><input type="checkbox" name="semCamarao"><span>Sem camarão na montagem</span></label>' : ""}
+        </fieldset>
         <label>Observações do item <small>(opcional)</small><textarea name="observacao" maxlength="120" rows="2"></textarea></label>
         <div class="qtd"><button type="button" data-produto-qtd="-1" aria-label="Diminuir quantidade">−</button>
           <b id="qtdProduto" role="status">${linha?.quantidade ?? 1}</b>
           <button type="button" class="mais" data-produto-qtd="1" aria-label="Aumentar quantidade">+</button></div>
       </form>`;
     const form = campo("formProduto");
-    if (item.sabores) form.elements.sabor.value = opcoes.sabor;
     if (item.camarao) form.elements.semCamarao.checked = opcoes.semCamarao;
     if (item.pimenta) form.elements.pimenta.value = opcoes.pimenta;
-    selecionarTodos("[name=bebida]", form).forEach((select, i) => { select.value = opcoes.bebidas[i]; });
-    selecionarTodos("[name=extras]", form).forEach((input) => { input.checked = opcoes.extras.includes(input.value); });
+    selecionarTodos("[name=semIngrediente]", form).forEach((input) => { input.checked = opcoes.semIngredientes.includes(input.value); });
     form.elements.observacao.value = opcoes.observacao;
-    form.addEventListener("input", () => this.atualizarValorProduto());
     form.addEventListener("submit", (evento) => {
       evento.preventDefault();
       this.salvarProduto();
@@ -364,23 +346,16 @@ class AplicativoCardapio {
   opcoesDoProduto() {
     const dados = new FormData(campo("formProduto"));
     return normalizarOpcoes(this.produtoAberto.item, {
-      sabor: dados.get("sabor"),
       semCamarao: dados.has("semCamarao"),
+      semIngredientes: dados.getAll("semIngrediente"),
       pimenta: dados.get("pimenta"),
-      bebidas: dados.getAll("bebida"),
-      extras: dados.getAll("extras"),
       observacao: dados.get("observacao")
     });
   }
 
   atualizarValorProduto() {
     const quantidade = Number(campo("qtdProduto").textContent);
-    const camarao = selecionar('[name="extras"][value="camarao-pequena"]', campo("formProduto"));
-    if (camarao) {
-      camarao.disabled = campo("formProduto").elements.semCamarao?.checked ?? false;
-      if (camarao.disabled) camarao.checked = false;
-    }
-    campo("valorProduto").textContent = formatarMoeda(precoUnitario(this.produtoAberto.item, this.opcoesDoProduto()) * quantidade);
+    campo("valorProduto").textContent = formatarMoeda(this.produtoAberto.item.preco * quantidade);
     selecionar('[data-produto-qtd="-1"]').disabled = quantidade <= 1;
     selecionar('[data-produto-qtd="1"]').disabled = quantidade >= 99;
   }
@@ -389,7 +364,6 @@ class AplicativoCardapio {
     const { item, origem, linha } = this.produtoAberto;
     const quantidade = Number(campo("qtdProduto").textContent);
     const opcoes = this.opcoesDoProduto();
-    if (!opcoesCompletas(item, opcoes)) return;
     campo("produto").close();
     if (linha) {
       this.carrinho.alterar(item, linha.opcoes, -linha.quantidade);
